@@ -1,0 +1,308 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Jump-Start 復習</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="icon" href="icon-192.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="JS復習">
+<meta name="theme-color" content="#ffffff">
+<style>
+/* VOICE: 電車で片手、静かで迷わない道具
+   IDEA: 先生が赤ペンで丸つけする答案用紙
+   PICTURE: 大きな問題カード（番号）と、赤い○・×の判子ボタン
+   COLOUR+TYPE: 白い紙、黒インク、赤ペン #e0201b、罫線の淡い青。端末の丸ゴシック
+   LAYOUT: 1カラム。上に進み具合、中央にカード、下に親指で押せる大ボタン */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#131417);--paper:light-dark(#ffffff,#1b1d21);--ink:light-dark(#16181c,#eceef2);--mute:light-dark(#646a73,#9aa1ab);--rule:light-dark(#d6e4f5,#2a3442);--red:light-dark(#e0201b,#ff5a4e);--blue:light-dark(#1d5fd1,#6fa0ff);--soft:light-dark(#f3f5f8,#24272c)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Hiragino Maru Gothic ProN","Hiragino Sans",system-ui,sans-serif;overflow-x:clip;-webkit-tap-highlight-color:transparent}
+.wrap{max-width:560px;margin:0 auto;padding:max(16px,env(safe-area-inset-top)) max(16px,env(safe-area-inset-right)) max(40px,env(safe-area-inset-bottom)) max(16px,env(safe-area-inset-left))}
+button,select{font:inherit;color:inherit}
+button{cursor:pointer;border:0;background:none}
+:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
+.hide{display:none!important}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<style>
+.top{display:flex;align-items:baseline;justify-content:space-between;gap:12px;margin-bottom:12px}
+h1{font-size:20px;font-weight:800;margin:0;line-height:1.2}
+.top small{color:var(--mute);font-size:13px}
+.tabs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;background:var(--soft);border-radius:14px;padding:4px}
+.tabs button{min-height:44px;border-radius:11px;font-size:15px;font-weight:800;color:var(--mute)}
+.tabs button[aria-pressed=true]{background:var(--paper);color:var(--ink);box-shadow:0 1px 3px #0002}
+.tabs b{font-weight:500;font-size:13px;margin-left:4px}
+.meter{display:flex;height:8px;border-radius:4px;overflow:hidden;background:var(--soft);margin:12px 0 4px}
+.meter i{display:block;height:100%}
+.legend{display:flex;gap:14px;font-size:13px;color:var(--mute);flex-wrap:wrap}
+</style>
+<header class="top"><h1>Jump-Start 復習</h1><small id="total"></small></header>
+<style>
+.install{margin:0 0 14px;border:2px solid var(--red);border-radius:16px;padding:14px 16px;font-size:15px}
+.install b{display:block;color:var(--red);margin-bottom:4px}
+.install ol{margin:6px 0 0;padding-left:1.3em}
+</style>
+<div class="install hide" id="install"><b>先にホーム画面に追加してください</b>ホーム画面から開いたアプリでないと、音声と記録が消えることがあります。
+<ol><li>ブラウザの共有ボタン（□に↑）を押す</li><li>「ホーム画面に追加」を押す</li><li>ホーム画面の「JS復習」から開き、そこで音声を読み込む</li></ol></div>
+<nav class="tabs" id="tabs">
+  <button data-m="all" aria-pressed="true">全部<b id="cAll"></b></button>
+  <button data-m="x" aria-pressed="false">×だけ<b id="cX"></b></button>
+  <button data-m="new" aria-pressed="false">まだ<b id="cNew"></b></button>
+</nav>
+<div class="meter" aria-hidden="true"><i id="mO" style="background:var(--blue)"></i><i id="mX" style="background:var(--red)"></i></div>
+<div class="legend"><span>○ <span id="lO">0</span></span><span>× <span id="lX">0</span></span><span>まだ <span id="lN">0</span></span></div>
+
+<style>
+.card{position:relative;margin:18px 0 16px;background:var(--paper);border-radius:20px;padding:22px 20px 18px;box-shadow:0 1px 0 var(--rule),0 10px 30px -18px #0006;border:1px solid var(--rule);background-image:repeating-linear-gradient(transparent 0 31px,var(--rule) 31px 32px);background-position:0 14px}
+.pos{font-size:13px;color:var(--mute);display:flex;justify-content:space-between;gap:8px}
+#hist{color:var(--red);font-weight:800;font-size:14px;text-align:right}
+.label{font-size:clamp(44px,14vw,64px);font-weight:800;line-height:1.05;margin:14px 0 6px;letter-spacing:.01em;font-variant-numeric:tabular-nums}
+.fname{font-size:13px;color:var(--mute);overflow-wrap:anywhere}
+.stamp{position:absolute;right:18px;top:44px;width:84px;height:84px;border-radius:50%;border:5px solid var(--red);color:var(--red);display:grid;place-items:center;font-size:44px;font-weight:800;transform:rotate(-12deg);opacity:.9;pointer-events:none}
+.stamp.o{border-color:var(--blue);color:var(--blue)}
+.play{display:flex;align-items:center;gap:12px;margin-top:16px}
+.big{flex:1;min-height:56px;border-radius:16px;background:var(--ink);color:var(--bg);font-size:18px;font-weight:800;display:flex;align-items:center;justify-content:center;gap:8px}
+.nav{width:56px;min-height:56px;border-radius:16px;background:var(--soft);font-size:22px;font-weight:800}
+.bar{height:4px;background:var(--soft);border-radius:2px;margin-top:12px;overflow:hidden}.bar i{display:block;height:100%;width:0;background:var(--ink)}
+</style>
+<section id="player" class="hide">
+  <div class="card">
+    <div class="pos"><span id="pos"></span><span id="hist"></span></div>
+    <div class="label" id="label">–</div>
+    <div class="fname" id="fname"></div>
+    <div class="stamp hide" id="stamp"></div>
+    <div class="play">
+      <button class="nav" id="prev" aria-label="前の問題">‹</button>
+      <button class="big" id="playBtn">▶ 再生</button>
+      <button class="nav" id="next" aria-label="次の問題">›</button>
+    </div>
+    <div class="bar"><i id="prog"></i></div>
+  </div>
+
+<style>
+.judge{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.judge button{min-height:96px;border-radius:20px;font-size:44px;font-weight:800;line-height:1;border:3px solid currentColor;background:var(--paper);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px}
+.judge span{font-size:14px}
+#ok{color:var(--blue)}#ng{color:var(--red)}
+.judge button:active{transform:scale(.97)}
+.opts{display:flex;flex-wrap:wrap;gap:10px 18px;margin-top:16px;font-size:14px;color:var(--mute);align-items:center}
+.opts label{display:flex;align-items:center;gap:6px;min-height:44px}
+.opts input{width:20px;height:20px;accent-color:var(--red)}
+.opts select{min-height:40px;border-radius:10px;border:1px solid var(--rule);background:var(--paper);padding:0 8px;font-size:16px}
+.done{text-align:center;padding:36px 16px;color:var(--mute)}
+.done b{display:block;color:var(--ink);font-size:22px;margin-bottom:6px}
+</style>
+  <div class="judge">
+    <button id="ok">○<span>できた</span></button>
+    <button id="ng">×<span>まちがえた</span></button>
+  </div>
+  <div class="opts">
+    <label><input type="checkbox" id="auto" checked>押したら次を自動再生</label>
+    <label><input type="checkbox" id="shuf">シャッフル</label>
+    <label>速さ <select id="rate"><option>0.8</option><option selected>1.0</option><option>1.2</option><option>1.5</option></select></label>
+  </div>
+</section>
+<div class="done hide" id="empty"></div>
+
+<style>
+.setup{margin-top:20px;background:var(--soft);border-radius:20px;padding:22px 20px}
+.setup h2{font-size:18px;margin:0 0 6px}
+.setup p{margin:0 0 14px;color:var(--mute);font-size:15px}
+.pick{display:flex;align-items:center;justify-content:center;min-height:56px;border-radius:16px;background:var(--red);color:#fff;font-weight:800;font-size:17px;cursor:pointer}
+.pick input{position:absolute;opacity:0;width:1px;height:1px}
+.note{font-size:13px;color:var(--mute);margin-top:10px}
+</style>
+<section class="setup" id="setup">
+  <h2>音声ファイルを読み込む</h2>
+  <p>ファイルアプリのJump-Startのフォルダを開き、右上の「選択」→「すべて選択」→「開く」。一度読み込めば、次からはこのページを開くだけで使えます。</p>
+  <label class="pick"><input type="file" id="file" multiple accept="audio/*,.mp3,.m4a">音声ファイルを選ぶ</label>
+  <div class="note" id="loadNote"></div>
+</section>
+
+<style>
+details{margin-top:22px;border-top:1px solid var(--rule);padding-top:8px}
+summary{min-height:44px;display:flex;align-items:center;font-weight:800;cursor:pointer}
+.xlist{display:flex;flex-wrap:wrap;gap:8px;padding:6px 0 4px}
+.xlist button{min-height:40px;padding:0 12px;border-radius:10px;border:2px solid var(--red);color:var(--red);font-weight:800;font-variant-numeric:tabular-nums}
+.xlist button small{font-weight:500;margin-left:4px}
+.tools{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0}
+.tools button,.tools label{min-height:44px;padding:0 14px;border-radius:12px;background:var(--soft);font-size:15px;display:inline-flex;align-items:center;cursor:pointer}
+.tools .warn{color:var(--red)}
+.ask{background:var(--soft);border-radius:14px;padding:14px;margin:8px 0}
+.ask p{margin:0 0 10px}
+textarea{width:100%;min-height:90px;font:14px/1.4 ui-monospace,monospace;border-radius:10px;border:1px solid var(--rule);background:var(--paper);color:var(--ink);padding:8px}
+</style>
+<details id="xd"><summary>まちがえた問題の一覧（<span id="xn">0</span>）</summary><div class="xlist" id="xlist"></div></details>
+<details><summary>設定・記録</summary>
+  <div class="tools">
+    <label>音声を追加で読み込む<input type="file" id="file2" multiple accept="audio/*,.mp3,.m4a" class="hide"></label>
+    <button id="backup">記録をコピー</button>
+    <button id="restoreBtn">記録を貼り付けて戻す</button>
+    <button class="warn" id="resetRec">○×の記録を消す</button>
+    <button class="warn" id="resetAll">音声も全部消す</button>
+  </div>
+  <div class="ask hide" id="ask"><p id="askMsg"></p><div class="tools"><button class="warn" id="askYes">消す</button><button id="askNo">やめる</button></div></div>
+  <div class="ask hide" id="restore"><textarea id="restoreTxt" placeholder="コピーした記録をここに貼り付け"></textarea><div class="tools"><button id="restoreGo">この記録に戻す</button><button id="restoreNo">閉じる</button></div></div>
+  <p class="note" id="msg">音声と○×の記録はこのスマホの中に保存されます。電波がなくても起動・再生・記録できます。念のため、ときどき「記録をコピー」でメモアプリに控えておくと安心です。</p>
+</details>
+
+</div>
+<audio id="au" preload="auto"></audio>
+<script>
+{
+const $=id=>document.getElementById(id);
+const au=$('au');
+const LS='js-rec-v1',LSS='js-state-v1';
+let files=[];      // {name,url,label}
+let rec={};        // name -> {r:'o'|'x',n:wrongCount}
+let st={mode:'all',idx:{all:0,x:0,new:0},auto:true,shuf:false,rate:'1.0'};
+let queue=[],cur=null,order={};
+const load=(k,d)=>{try{const v=localStorage.getItem(k);return v?JSON.parse(v):d}catch(e){return d}};
+const save=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}};
+const hadSt=load(LSS,null)!==null;
+rec=load(LS,{});st=Object.assign(st,load(LSS,{}));
+const labelOf=n=>{const b=n.replace(/\.[^.]+$/,'');const m=b.match(/(\d+-\d+)\s*$/);return m?m[1]:b};
+const coll=new Intl.Collator('ja',{numeric:true});
+
+// IndexedDB
+let dbp=null;
+function db(){if(dbp)return dbp;dbp=new Promise((res,rej)=>{try{const r=indexedDB.open('jumpstart',1);r.onupgradeneeded=()=>r.result.createObjectStore('f');r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error)}catch(e){rej(e)}});return dbp}
+async function idbAll(){const d=await db();return new Promise((res,rej)=>{const out=[];const t=d.transaction('f').objectStore('f').openCursor();t.onsuccess=()=>{const c=t.result;if(c){out.push([c.key,c.value]);c.continue()}else res(out)};t.onerror=()=>rej(t.error)})}
+async function idbPut(k,v){const d=await db();return new Promise((res,rej)=>{const t=d.transaction('f','readwrite');t.objectStore('f').put(v,k);t.oncomplete=res;t.onerror=()=>rej(t.error)})}
+async function idbClear(){const d=await db();return new Promise(res=>{const t=d.transaction('f','readwrite');t.objectStore('f').clear();t.oncomplete=res;t.onerror=res})}
+
+function setFiles(pairs){
+  const map=new Map(files.map(f=>[f.name,f]));
+  for(const [name,blob] of pairs){if(map.has(name))URL.revokeObjectURL(map.get(name).url);map.set(name,{name,url:URL.createObjectURL(blob),label:labelOf(name)})}
+  files=[...map.values()].sort((a,b)=>coll.compare(a.name,b.name));
+}
+async function init(){
+  try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist()}catch(e){}
+  try{const all=await idbAll();if(all.length)setFiles(all)}catch(e){$('loadNote').textContent='このブラウザでは音声を保存できないため、開くたびに読み込みが必要です。'}
+  if(!(matchMedia('(display-mode: standalone)').matches||navigator.standalone))$('install').classList.remove('hide');
+  $('auto').checked=st.auto;$('shuf').checked=st.shuf;$('rate').value=st.rate;
+  render(true);
+}
+async function importFiles(list){
+  const arr=[...list].filter(f=>/audio|mp3|m4a/i.test(f.type+f.name));
+  if(!arr.length)return;
+  const note=$('loadNote');let saved=0,fail=false;
+  for(const f of arr){try{await idbPut(f.name,f)}catch(e){fail=true}saved++;if(saved%10===0||saved===arr.length)note.textContent=`保存中 ${saved} / ${arr.length}`;$('msg').textContent=note.textContent}
+  setFiles(arr.map(f=>[f.name,f]));
+  note.textContent=$('msg').textContent=fail?`${arr.length}件を読み込みました（保存できなかったため、次回また読み込みが必要です）`:`${arr.length}件を読み込み、保存しました`;
+  render(true);
+}
+$('file').onchange=e=>importFiles(e.target.files);
+$('file2').onchange=e=>importFiles(e.target.files);
+
+function shuffled(list,key){
+  if(!order[key]||order[key].length!==list.length){const a=list.map((_,i)=>i);for(let i=a.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]]}order[key]=a}
+  return order[key].map(i=>list[i]);
+}
+function build(){
+  let l=files;
+  if(st.mode==='x')l=files.filter(f=>rec[f.name]&&rec[f.name].r==='x');
+  if(st.mode==='new')l=files.filter(f=>!rec[f.name]);
+  queue=st.shuf?shuffled(l,st.mode):l;
+}
+function counts(){let o=0,x=0;for(const f of files){const r=rec[f.name];if(r)r.r==='o'?o++:x++}return{o,x,n:files.length-o-x}}
+function render(keep){
+  const has=files.length>0;
+  $('setup').classList.toggle('hide',has);
+  const c=counts(),T=files.length||1;
+  $('total').textContent=has?`${files.length}問`:'';
+  $('cAll').textContent=has?files.length:'';$('cX').textContent=has?c.x:'';$('cNew').textContent=has?c.n:'';
+  $('lO').textContent=c.o;$('lX').textContent=c.x;$('lN').textContent=c.n;
+  $('mO').style.width=c.o/T*100+'%';$('mX').style.width=c.x/T*100+'%';
+  for(const b of $('tabs').children)b.setAttribute('aria-pressed',b.dataset.m===st.mode);
+  const xs=files.filter(f=>rec[f.name]&&rec[f.name].r==='x');
+  $('xn').textContent=xs.length;
+  $('xlist').innerHTML='';
+  for(const f of xs){const b=document.createElement('button');b.textContent=f.label;const s=document.createElement('small');s.textContent='×'+rec[f.name].n;b.append(s);b.onclick=()=>jump(f.name);$('xlist').append(b)}
+  if(!has){$('player').classList.add('hide');$('empty').classList.add('hide');return}
+  build();
+  if(!queue.length){
+    $('player').classList.add('hide');$('empty').classList.remove('hide');
+    $('empty').innerHTML=st.mode==='x'?'<b>まちがえた問題はありません</b>「全部」で解いて×をつけると、ここに集まります。':'<b>全部の問題に○か×がつきました</b>「×だけ」で復習しましょう。';
+    cur=null;au.pause();return;
+  }
+  $('empty').classList.add('hide');$('player').classList.remove('hide');
+  let i=st.idx[st.mode]||0;if(i>=queue.length)i=queue.length-1;if(i<0)i=0;st.idx[st.mode]=i;save(LSS,st);
+  show(queue[i],i,keep);
+}
+function show(f,i,keep){
+  const changed=!cur||cur.name!==f.name;cur=f;
+  $('pos').textContent=`${i+1} / ${queue.length}`;
+  $('label').textContent=f.label;$('fname').textContent=f.name;
+  const r=rec[f.name],s=$('stamp');
+  s.classList.toggle('hide',!r);if(r){s.textContent=r.r==='o'?'○':'×';s.classList.toggle('o',r.r==='o')}
+  $('hist').textContent=r&&r.n?`まちがえた ${r.n}回${r.c?`・×だけで○ ${r.c}回`:''}`:'';
+  if(changed){au.src=f.url;au.playbackRate=+st.rate;$('prog').style.width='0'}
+  $('prev').disabled=i===0;$('next').disabled=i>=queue.length-1;
+}
+function play(){if(!cur)return;au.playbackRate=+st.rate;try{au.currentTime=0}catch(e){}const p=au.play();if(p)p.catch(()=>{})}
+function go(d,autoplay){
+  if(!queue.length)return;
+  let i=(st.idx[st.mode]||0)+d;i=Math.max(0,Math.min(queue.length-1,i));
+  st.idx[st.mode]=i;save(LSS,st);show(queue[i],i);if(autoplay)play();
+}
+function mark(r){
+  if(!cur)return;
+  const name=cur.name,o=rec[name]||{n:0};
+  if(st.mode==='x'&&r==='o')rec[name]={r:'x',n:o.n,c:(o.c||0)+1};
+  else rec[name]=Object.assign({},o,{r,n:o.n+(r==='x'?1:0)});
+  save(LS,rec);
+  const before=queue.length;const i=st.idx[st.mode]||0;
+  render(true);
+  // 「×だけ」で○、「まだ」で採点すると一覧から抜けるので位置はそのまま。それ以外は次へ
+  const removed=queue.length<before;
+  if(!queue.length)return;
+  if(removed){st.idx[st.mode]=Math.min(i,queue.length-1)}else if(i<queue.length-1){st.idx[st.mode]=i+1}else{flash('最後の問題でした');return}
+  save(LSS,st);show(queue[st.idx[st.mode]],st.idx[st.mode]);if(st.auto)play();
+}
+function jump(name){
+  st.mode='all';st.shuf&&(order.all=null);
+  build();const i=queue.findIndex(f=>f.name===name);st.idx.all=Math.max(0,i);save(LSS,st);render(true);play();scrollTo({top:0,behavior:'smooth'});
+}
+function flash(t){$('pos').textContent=t;setTimeout(()=>render(true),1600)}
+
+$('playBtn').onclick=play;
+$('prev').onclick=()=>go(-1,true);$('next').onclick=()=>go(1,true);
+$('ok').onclick=()=>mark('o');$('ng').onclick=()=>mark('x');
+$('tabs').onclick=e=>{const b=e.target.closest('button');if(!b)return;st.mode=b.dataset.m;save(LSS,st);cur=null;render()};
+$('auto').onchange=e=>{st.auto=e.target.checked;save(LSS,st)};
+$('shuf').onchange=e=>{st.shuf=e.target.checked;order={};st.idx={all:0,x:0,new:0};save(LSS,st);cur=null;render()};
+$('rate').onchange=e=>{st.rate=e.target.value;au.playbackRate=+st.rate;save(LSS,st)};
+au.onplay=()=>$('playBtn').textContent='■ 再生中';
+au.onpause=()=>$('playBtn').textContent='▶ もう一回';
+au.ontimeupdate=()=>{if(au.duration)$('prog').style.width=au.currentTime/au.duration*100+'%'};
+au.onended=()=>{$('playBtn').textContent='▶ もう一回';$('prog').style.width='100%'};
+
+// 記録のバックアップ
+$('backup').onclick=async()=>{const t=JSON.stringify(rec);try{await navigator.clipboard.writeText(t);$('msg').textContent='記録をコピーしました。メモアプリなどに貼って保管できます。'}catch(e){$('restore').classList.remove('hide');$('restoreTxt').value=t;$('msg').textContent='自動でコピーできなかったので、下の欄の文字をコピーしてください。'}};
+$('restoreBtn').onclick=()=>{$('restore').classList.remove('hide');$('restoreTxt').value=''};
+$('restoreNo').onclick=()=>$('restore').classList.add('hide');
+$('restoreGo').onclick=()=>{try{const v=JSON.parse($('restoreTxt').value);if(typeof v!=='object'||!v)throw 0;rec=v;save(LS,rec);$('restore').classList.add('hide');$('msg').textContent='記録を戻しました。';render(true)}catch(e){$('msg').textContent='読み取れませんでした。コピーした記録をそのまま貼り付けてください。'}};
+// 確認つきの削除
+let pending=null;
+const ask=(m,fn)=>{pending=fn;$('askMsg').textContent=m;$('ask').classList.remove('hide')};
+$('askNo').onclick=()=>{pending=null;$('ask').classList.add('hide')};
+$('askYes').onclick=async()=>{$('ask').classList.add('hide');if(pending)await pending();pending=null};
+$('resetRec').onclick=()=>ask('○×の記録をすべて消します。元に戻せません。',()=>{rec={};save(LS,rec);st.idx={all:0,x:0,new:0};save(LSS,st);cur=null;render();$('msg').textContent='記録を消しました。'});
+$('resetAll').onclick=()=>ask('保存した音声と○×の記録をすべて消します。元に戻せません。',async()=>{try{await idbClear()}catch(e){}files.forEach(f=>URL.revokeObjectURL(f.url));files=[];rec={};save(LS,rec);st.idx={all:0,x:0,new:0};save(LSS,st);cur=null;au.removeAttribute('src');render();$('msg').textContent='すべて消しました。'});
+
+
+init();
+if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
+}
+</script>
+</body>
+</html>
