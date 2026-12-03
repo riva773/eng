@@ -1,5 +1,5 @@
 // アプリの画面をスマホに保存して、電波がなくても起動できるようにする
-const CACHE = 'js-review-v3';
+const CACHE = 'js-review-v4';
 const FILES = ['./', 'index.html', 'manifest.webmanifest', 'icon-180.png', 'icon-192.png', 'icon-512.png'];
 
 // iPhone は「転送された（redirected）」レスポンスをそのまま画面に使うと真っ白になるため、作り直して保存する
@@ -34,7 +34,7 @@ self.addEventListener('fetch', e => {
     if (r.mode === 'navigate') {
       // 画面: 電波があれば最新版、なければ（または3秒で返事がなければ）保存済みの版
       try {
-        const raw = await Promise.race([fetch(r), new Promise(res => setTimeout(() => res(null), 3000))]);
+        const raw = await Promise.race([fetch(r.url, { cache: 'no-cache' }), new Promise(res => setTimeout(() => res(null), 3000))]);
         const res = await clean(raw);
         if (res && res.ok) { await c.put('index.html', res.clone()); return res; }
       } catch (err) {}
