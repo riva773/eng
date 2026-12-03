@@ -1,5 +1,5 @@
 // アプリの画面をスマホに保存して、電波がなくても起動できるようにする
-const CACHE = 'js-review-v2';
+const CACHE = 'js-review-v3';
 const FILES = ['./', 'index.html', 'manifest.webmanifest', 'icon-180.png', 'icon-192.png', 'icon-512.png'];
 
 // iPhone は「転送された（redirected）」レスポンスをそのまま画面に使うと真っ白になるため、作り直して保存する
