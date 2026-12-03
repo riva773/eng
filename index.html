@@ -137,7 +137,10 @@ summary{min-height:44px;display:flex;align-items:center;font-weight:800;cursor:p
 .xbar button{min-height:40px;padding:0 14px;border-radius:10px;background:var(--soft);font-weight:800;color:var(--ink)}
 .xbar button[aria-pressed=true]{background:var(--red);color:#fff}
 .xlist.edit button{border-style:dashed}
-.xlist.edit button::after{content:"✕";margin-left:8px;font-size:15px}
+.xlist.edit button::after{content:"→○";margin-left:8px;font-size:14px}
+.xlist.o button{border-color:var(--blue);color:var(--blue)}
+.xlist.o.edit button::after{content:"→×"}
+.xbar button.mv-o[aria-pressed=true]{background:var(--blue)}
 .tools{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0}
 .tools button,.tools label{min-height:44px;padding:0 14px;border-radius:12px;background:var(--soft);font-size:15px;display:inline-flex;align-items:center;cursor:pointer}
 .tools .warn{color:var(--red)}
@@ -145,9 +148,12 @@ summary{min-height:44px;display:flex;align-items:center;font-weight:800;cursor:p
 .ask p{margin:0 0 10px}
 textarea{width:100%;min-height:90px;font:14px/1.4 ui-monospace,monospace;border-radius:10px;border:1px solid var(--rule);background:var(--paper);color:var(--ink);padding:8px}
 </style>
-<details id="xd"><summary>まちがえた問題の一覧（<span id="xn">0</span>）</summary>
-<div class="xbar"><button id="xedit" aria-pressed="false">一覧から外す</button><span id="xhint">番号を押すとその問題へ移動します</span><button id="xundo" class="hide">元に戻す</button></div>
+<details id="xd"><summary>まちがえた問題（×）の一覧（<span id="xn">0</span>）</summary>
+<div class="xbar"><button id="mvx" aria-pressed="false">○に移す</button><span id="hx">番号を押すとその問題へ移動します</span><button class="undo hide">元に戻す</button></div>
 <div class="xlist" id="xlist"></div></details>
+<details id="od"><summary>できた問題（○）の一覧（<span id="on">0</span>）</summary>
+<div class="xbar"><button id="mvo" class="mv-o" aria-pressed="false">×に移す</button><span id="ho">番号を押すとその問題へ移動します</span><button class="undo hide">元に戻す</button></div>
+<div class="xlist o" id="olist"></div></details>
 <details><summary>設定・記録</summary>
   <div class="tools">
     <label>音声を追加で読み込む<input type="file" id="file2" multiple accept="audio/*,.mp3,.m4a" class="hide"></label>
@@ -230,10 +236,10 @@ function render(keep){
   $('lO').textContent=c.o;$('lX').textContent=c.x;$('lN').textContent=c.n;
   $('mO').style.width=c.o/T*100+'%';$('mX').style.width=c.x/T*100+'%';
   for(const b of $('tabs').children)b.setAttribute('aria-pressed',b.dataset.m===st.mode);
-  const xs=files.filter(f=>rec[f.name]&&rec[f.name].r==='x');
-  $('xn').textContent=xs.length;
-  $('xlist').innerHTML='';
-  for(const f of xs){const b=document.createElement('button');b.textContent=f.label;const s=document.createElement('small');s.textContent='×'+rec[f.name].n;b.append(s);b.onclick=()=>xedit?unx(f.name):jump(f.name);$('xlist').append(b)}
+  const fill=(k,items,mark)=>{const box=$(k+'list');box.innerHTML='';$(k==='x'?'xn':'on').textContent=items.length;
+    for(const f of items){const b=document.createElement('button');b.textContent=f.label;const r=rec[f.name];if(r.n){const s=document.createElement('small');s.textContent='×'+r.n;b.append(s)}b.onclick=()=>mv[k]?move(f.name,k==='x'?'o':'x'):jump(f.name);box.append(b)}};
+  fill('x',files.filter(f=>rec[f.name]&&rec[f.name].r==='x'));
+  fill('o',files.filter(f=>rec[f.name]&&rec[f.name].r==='o'));
   if(!has){$('player').classList.add('hide');$('empty').classList.add('hide');return}
   build();
   if(!queue.length){
@@ -275,12 +281,17 @@ function mark(r){
   if(removed){st.idx[st.mode]=Math.min(i,queue.length-1)}else if(i<queue.length-1){st.idx[st.mode]=i+1}else{flash('最後の問題でした');return}
   save(LSS,st);show(queue[st.idx[st.mode]],st.idx[st.mode]);if(st.auto)play();
 }
-// まちがえた一覧から外す（「覚えた」扱い。元に戻せる）
-let xedit=false,undo=[];
-function setEdit(on){xedit=on;$('xedit').setAttribute('aria-pressed',on);$('xedit').textContent=on?'外し終わった':'一覧から外す';$('xlist').classList.toggle('edit',on);$('xhint').textContent=on?'外したい番号を押してください':'番号を押すとその問題へ移動します'}
-function unx(name){const o=rec[name];if(!o)return;undo.push([name,Object.assign({},o)]);rec[name]=Object.assign({},o,{r:'o',out:true});save(LS,rec);$('xundo').classList.remove('hide');$('xundo').textContent=`元に戻す（${undo.length}）`;cur=null;render(true)}
-$('xedit').onclick=()=>setEdit(!xedit);
-$('xundo').onclick=()=>{const u=undo.pop();if(u){rec[u[0]]=u[1];save(LS,rec);cur=null;render(true)}if(!undo.length)$('xundo').classList.add('hide');else $('xundo').textContent=`元に戻す（${undo.length}）`};
+// ○と×の付け替え（元に戻せる）
+const mv={x:false,o:false},undo=[];
+const hint={x:['番号を押すとその問題へ移動します','○に移したい番号を押してください'],o:['番号を押すとその問題へ移動します','×に移したい番号を押してください']};
+function setMv(k,on){mv[k]=on;const b=$('mv'+k);b.setAttribute('aria-pressed',on);b.textContent=on?'移し終わった':(k==='x'?'○に移す':'×に移す');$(k+'list').classList.toggle('edit',on);$('h'+k).textContent=hint[k][on?1:0]}
+function showUndo(){for(const b of document.querySelectorAll('.undo')){b.classList.toggle('hide',!undo.length);b.textContent=`元に戻す（${undo.length}）`}}
+function move(name,to){const o=rec[name];if(!o)return;undo.push([name,Object.assign({},o)]);
+  if(to==='o')rec[name]=Object.assign({},o,{r:'o',out:true});
+  else{const n=Object.assign({},o,{r:'x',n:Math.max(o.n||0,1)});delete n.out;rec[name]=n}
+  save(LS,rec);showUndo();cur=null;render(true)}
+$('mvx').onclick=()=>setMv('x',!mv.x);$('mvo').onclick=()=>setMv('o',!mv.o);
+for(const b of document.querySelectorAll('.undo'))b.onclick=()=>{const u=undo.pop();if(u){rec[u[0]]=u[1];save(LS,rec);cur=null;render(true)}showUndo()};
 function jump(name){
   st.mode='all';st.shuf&&(order.all=null);
   build();const i=queue.findIndex(f=>f.name===name);st.idx.all=Math.max(0,i);save(LSS,st);render(true);play();scrollTo({top:0,behavior:'smooth'});
